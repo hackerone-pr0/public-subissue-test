@@ -1,0 +1,22 @@
+name: Call Reusable OIDC Test
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  call-reusable:
+    uses: BB-Pr0-2/bb-subissue-test/.github/workflows/reusable.yml@main
+
+  post-analysis:
+    runs-on: ubuntu-latest
+    needs: call-reusable
+    steps:
+      - name: Analyze reusable workflow output
+        run: |
+          echo "=== CALLER POST-ANALYSIS ==="
+          echo "GITHUB_REPOSITORY=$GITHUB_REPOSITORY"
+          echo "This job runs in the caller context."
+          echo "Reusable workflow OIDC claims: ${{ needs.call-reusable.outputs.oidc_claims }}"
