@@ -1,0 +1,24 @@
+name: w45-lfs-rate
+on: workflow_dispatch
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: rate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          D='{"operation":"download","transfers":["basic"],"objects":[{"oid":"0000000000000000000000000000000000000000000000000000000000000000","size":1}]}'
+          curl -s -o /dev/null -D /tmp/h -u "x:$GH_TOKEN" -H 'User-Agent: git-lfs/3.4.1' -H 'Accept: application/vnd.git-lfs+json' -H 'Content-Type: application/vnd.git-lfs+json' --data "$D" https://github.com/BB-Pr0-2/bb2-perm-priv.git/info/lfs/objects/batch
+          echo "=== headers on LFS 404 ==="; grep -iE '^HTTP|ratelimit|retry' /tmp/h
+          S=$(date +%s.%N)
+          for i in $(seq 1 100); do
+            curl -s -o /dev/null -w '%{http_code}\n' -u "x:$GH_TOKEN" -H 'User-Agent: git-lfs/3.4.1' -H 'Accept: application/vnd.git-lfs+json' -H 'Content-Type: application/vnd.git-lfs+json' --data "$D" "https://github.com/hackerone-pr0/zz-w45-rate-$i.git/info/lfs/objects/batch"
+          done > /tmp/codes
+          E=$(date +%s.%N)
+          echo "=== 100 serial probes: $(echo "$E - $S" | bc) s ==="; sort /tmp/codes | uniq -c
+          for r in BB-Pr0-2/bb2-perm-priv BB-Pr0-2/zz-nonexistent-4471; do
+            echo "after: $r $(curl -s -o /dev/null -w '%{http_code}' -u "x:$GH_TOKEN" -H 'User-Agent: git-lfs/3.4.1' -H 'Accept: application/vnd.git-lfs+json' -H 'Content-Type: application/vnd.git-lfs+json' --data "$D" "https://github.com/$r.git/info/lfs/objects/batch")"
+          done
+          curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/rate_limit | python3 -c "import json,sys;d=json.load(sys.stdin)['resources'];print('core',d['core'])"
