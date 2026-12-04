@@ -1,0 +1,8 @@
+name: w37-env-gate
+on: workflow_dispatch
+jobs:
+  gated:
+    runs-on: ubuntu-latest
+    environment: w37-gate
+    steps:
+      - run: echo gated-job-ran
