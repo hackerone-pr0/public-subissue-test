@@ -1,0 +1,8 @@
+name: w58-pr
+on: pull_request
+permissions: {}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo pr
