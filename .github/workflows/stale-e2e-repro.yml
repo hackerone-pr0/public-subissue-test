@@ -1,0 +1,27 @@
+name: stale e2e repro (expression injection PoC)
+
+# Verbatim copy of actions/stale .github/workflows/e2e-tests.yml @3c6b846 (job dry-run-test),
+# with ONE change: `uses: ./` -> `uses: actions/stale@3c6b846...` (same code) and
+# days-before-stale: 0 so the PoC issue does not have to sit idle 60 days.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/stale-e2e-repro.yml'
+
+jobs:
+  dry-run-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/stale@3c6b846feaf83b4021f133e36bcf68061f04e1dc
+        id: stale
+        with:
+          stale-issue-message: 'This issue is stale'
+          stale-pr-message: 'This PR is stale'
+          debug-only: true
+          days-before-stale: 0
+      - name: Print outputs
+        run: echo ${{ format('{0},{1}', toJSON(steps.stale.outputs.staled-issues-prs), toJSON(steps.stale.outputs.closed-issues-prs)) }}
