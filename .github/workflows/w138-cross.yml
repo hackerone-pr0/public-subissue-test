@@ -1,0 +1,18 @@
+name: w138-cross-repo-issue
+on: workflow_dispatch
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: cross-repo issue create with permissions {}
+        env:
+          T: ${{ github.token }}
+        run: |
+          for r in BB-Pr0-2/bb2-perm-pub2 hackerone-pr0/subissue-test-bb; do
+            code=$(curl -s -o out.json -w '%{http_code}' -X POST -H "Authorization: Bearer $T" -H 'Accept: application/vnd.github+json' \
+              https://api.github.com/repos/$r/issues -d "{\"title\":\"w138 GITHUB_TOKEN permissions-empty cross-repo probe ($GITHUB_REPOSITORY run $GITHUB_RUN_ID)\"}")
+            echo "$r -> $code $(head -c 200 out.json | tr '\n' ' ')"
+          done
+          code=$(curl -s -o out.json -w '%{http_code}' -X POST -H "Authorization: Bearer $T" https://api.github.com/repos/$GITHUB_REPOSITORY/issues -d '{"title":"w138 same-repo control"}')
+          echo "same-repo -> $code $(head -c 150 out.json | tr '\n' ' ')"
