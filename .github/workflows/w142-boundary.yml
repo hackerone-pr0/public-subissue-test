@@ -1,0 +1,24 @@
+name: w142-boundary
+on:
+  workflow_dispatch:
+permissions: write-all
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: token meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sI -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/${{ github.repository }} | grep -iE '^(x-oauth-scopes|x-accepted|x-github-sso|x-ratelimit-limit)' || true
+          curl -s -o /dev/null -w "installation_repositories %{http_code}\n" -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/installation/repositories
+          curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/installation/repositories | python3 -c "import sys,json;d=json.load(sys.stdin);print('install_repo_count',d.get('total_count'),[r['full_name'] for r in d.get('repositories',[])])"
+      - name: boundary matrix
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/w142/probe.py
+      - name: oidc claims
+        run: |
+          T=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=w142-test" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          echo "$T" | cut -d. -f2 | python3 -c "import sys,base64,json;s=sys.stdin.read().strip();s+='='*(-len(s)%4);d=json.loads(base64.urlsafe_b64decode(s));print({k:d[k] for k in ('sub','repository','repository_owner','repository_visibility','job_workflow_ref','event_name','ref')})"
